@@ -121,6 +121,23 @@ def comprovar_llistat_filtrat(
     assert ruta.read_bytes() == contingut
 
 
+def comprovar_cerca_paraula_clau(
+    ruta: Path,
+    registres: list[dict[str, Any]],
+    paraula_clau: str,
+    sortida_esperada: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    escriure_registres(ruta, registres)
+    contingut = ruta.read_bytes()
+
+    assert main(["list", "--keyword", paraula_clau]) == 0
+    captura = capsys.readouterr()
+    assert captura.out == sortida_esperada + "\n"
+    assert captura.err == ""
+    assert ruta.read_bytes() == contingut
+
+
 def comprovar_error_arguments(
     arguments: list[str],
     ruta: Path,
@@ -1227,6 +1244,120 @@ def test_gs36_filtrar_assignatura_sense_coincidencies(
         "No s'han trobat tasques.",
         capsys,
     )
+
+
+def test_gs37_cercar_tasques_per_paraula_clau_del_titol(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registres = [
+        {**TASCA_INICIAL, "id": 1, "data_limit": "2026-11-22"},
+        {
+            "id": 2,
+            "titol": "Examen parcial",
+            "assignatura": "SO",
+            "estat": "pendent",
+            "data_limit": "2026-12-10",
+        },
+        {
+            "id": 3,
+            "titol": "Pràctica final",
+            "assignatura": "RS",
+            "estat": "pendent",
+            "data_limit": "2026-11-30",
+        },
+    ]
+
+    comprovar_cerca_paraula_clau(
+        ruta_tasques,
+        registres,
+        "Pràctica",
+        "[1] Pràctica 1 (RS) - estat: pendent - data límit: 2026-11-22 [CADUCADA]\n"
+        "[3] Pràctica final (RS) - estat: pendent - data límit: 2026-11-30",
+        capsys,
+    )
+
+
+def test_gs38_cercar_sense_distingir_majuscules_i_minuscules(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    comprovar_cerca_paraula_clau(
+        ruta_tasques,
+        [{**TASCA_INICIAL, "titol": "Pràctica final"}],
+        "PRÀCTICA",
+        "[1] Pràctica final (RS) - estat: pendent - data límit: 2026-12-10",
+        capsys,
+    )
+
+
+def test_gs39_cercar_una_part_del_titol(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registre = {
+        "id": 1,
+        "titol": "Preparar examen",
+        "assignatura": "SO",
+        "estat": "pendent",
+        "data_limit": "2026-12-10",
+    }
+
+    comprovar_cerca_paraula_clau(
+        ruta_tasques,
+        [registre],
+        "examen",
+        "[1] Preparar examen (SO) - estat: pendent - data límit: 2026-12-10",
+        capsys,
+    )
+
+
+def test_gs40_cercar_paraula_clau_sense_coincidencies(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    comprovar_cerca_paraula_clau(
+        ruta_tasques,
+        [TASCA_INICIAL],
+        "Examen",
+        "No s'han trobat tasques.",
+        capsys,
+    )
+
+
+def test_cli_cerca_per_paraula_clau_amb_dades_temporals(tmp_path: Path) -> None:
+    data_llunyana = (date.today() + timedelta(days=8)).isoformat()
+    registres = [
+        {**TASCA_INICIAL, "id": 1, "data_limit": data_llunyana},
+        {
+            "id": 2,
+            "titol": "Examen parcial",
+            "assignatura": "SO",
+            "estat": "pendent",
+            "data_limit": data_llunyana,
+        },
+        {
+            "id": 3,
+            "titol": "Repàs d'examen",
+            "assignatura": "rs",
+            "estat": "completada",
+            "data_limit": None,
+        },
+    ]
+    ruta = preparar_cli(tmp_path, registres)
+    contingut = ruta.read_bytes()
+
+    resultat = executar_cli(tmp_path, ["list", "--keyword", "EXAMEN"])
+    assert (resultat.returncode, resultat.stderr) == (0, "")
+    assert resultat.stdout == (
+        f"[2] Examen parcial (SO) - estat: pendent - data límit: {data_llunyana}\n"
+        "[3] Repàs d'examen (rs) - estat: completada\n"
+    )
+    assert ruta.read_bytes() == contingut
 
 
 def test_cli_filtrat_per_assignatura_amb_dades_temporals(tmp_path: Path) -> None:

@@ -184,6 +184,23 @@ def llistar_per_assignatura(
     return "\n".join(formatar_tasca(tasca, avui) for tasca in tasques)
 
 
+def filtrar_per_paraula_clau(
+    tasques: list[Task], paraula_clau: str
+) -> list[Task]:
+    clau = paraula_clau.casefold()
+    return [tasca for tasca in tasques if clau in tasca.titol.casefold()]
+
+
+def llistar_per_paraula_clau(
+    paraula_clau: str, ruta: Path = RUTA_DADES
+) -> str:
+    tasques = filtrar_per_paraula_clau(carregar_tasques(ruta), paraula_clau)
+    if not tasques:
+        return "No s'han trobat tasques."
+    avui = data_actual()
+    return "\n".join(formatar_tasca(tasca, avui) for tasca in tasques)
+
+
 def resum_tasques(tasques: list[Task], avui: date | None = None) -> str:
     if avui is None:
         avui = data_actual()
@@ -245,6 +262,10 @@ def crear_parser() -> argparse.ArgumentParser:
     llistar.add_argument(
         "--subject",
         help="Filtra les tasques per assignatura.",
+    )
+    llistar.add_argument(
+        "--keyword",
+        help="Cerca tasques per paraula clau del títol.",
     )
     return parser
 
@@ -322,6 +343,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(resum_tasques(carregar_tasques()))
         elif arguments.subject is not None:
             print(llistar_per_assignatura(arguments.subject))
+        elif arguments.keyword is not None:
+            print(llistar_per_paraula_clau(arguments.keyword))
         else:
             print(llistar_tasques())
     return 0
