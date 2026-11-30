@@ -63,3 +63,32 @@ Referència: apartat 6 de SPECIFICATIONS.md.
 - [x] Tasca 2.8: Revisar i unificar el tractament dels errors de la CLI segons l'apartat 6.7. Comprovar els missatges exactes, stderr, stdout buit, codi 2 i absència de text d'ajuda addicional en els rebutjos. Afegir la prova de GS-29 i comprovacions d'opcions sense valor i d'arguments obligatoris absents no coberts pels missatges específics. Verificar també que les operacions correctes finalitzen amb codi 0 i stderr buit. Conservar els comportaments validats en les tasques anteriors. (RF-24 i RF-25; apartat 6.7)
 
 - [x] Tasca 2.9: Fer la validació final de l'increment executant `python3 -m pytest test`. Comprovar que les proves cobreixen GS-01 actualitzat i GS-02 a GS-29, que utilitzen dades temporals i que les comprovacions de dates són reproduïbles. Validar també els comandaments reals de la CLI en un entorn temporal i comprovar que data/tasks.json del projecte conserva el seu contingut. Mostrar els resultats i aturar-se sense començar l'increment 3. (RF-01 a RF-25; GS-01 a GS-29)
+
+
+## Increment 3: Consultes avançades de tasques
+
+Objectiu: Ampliar el llistat de tasques per poder consultar un resum, filtrar per assignatura i cercar tasques per paraula clau del títol.
+
+Referència: apartat 7 de SPECIFICATIONS.md.
+
+### Regles d'execució
+
+- Executar únicament una tasca pendent per torn.
+- Marcar la tasca com a `[/]` abans de començar i com a `[x]` quan estigui completada i verificada.
+- Respectar els requisits i escenaris Gherkin de SPECIFICATIONS.md.
+- No modificar les funcionalitats anteriors si no és necessari.
+- Utilitzar dades temporals per als tests i no modificar `data/tasks.json`.
+- Executar els tests després de cada tasca.
+- Aturar-se i esperar confirmació abans de continuar amb la següent tasca.
+
+### Tasques d'execució
+
+- [ ] **Tasca 3.1:** Implementar l'opció `list --summary` per mostrar el nombre total de tasques, pendents, completades, caducades i urgents. Reutilitzar les regles de dates del Sprint 2 i assegurar que les tasques completades o sense data no es compten com a urgents ni caducades. Afegir tests dels escenaris GS-30, GS-31, GS-32, GS-33 i GS-46. (RF-26 a RF-29)
+
+- [ ] **Tasca 3.2:** Implementar l'opció `list --subject` per filtrar les tasques segons l'assignatura. La comparació no ha de distingir majúscules i minúscules i s'ha de mantenir el format i l'ordre original del llistat. Afegir tests dels escenaris GS-34, GS-35 i GS-36. (RF-30 a RF-33)
+
+- [ ] **Tasca 3.3:** Implementar l'opció `list --keyword` per cercar tasques que continguin una paraula clau al títol. La cerca no ha de distingir majúscules i minúscules i ha de conservar l'ordre del registre. Afegir tests dels escenaris GS-37, GS-38, GS-39 i GS-40. (RF-34 a RF-37)
+
+- [ ] **Tasca 3.4:** Comprovar la compatibilitat dels nous modes de llistat amb les funcionalitats anteriors. Verificar el manteniment de l'ordre dels registres, el llistat normal, el rebuig d'opcions incompatibles i les opcions sense valor. Assegurar que cap consulta modifica el JSON. Afegir tests dels escenaris GS-41 a GS-45. (RF-38 a RF-41)
+
+- [ ] **Tasca 3.5:** Realitzar la validació final del Sprint 3 executant `python3 -m pytest test`. Comprovar que tots els tests dels tres sprints passen correctament, que els nous comandaments funcionen i que el contingut de `data/tasks.json` no s'ha modificat. Mostrar els resultats i esperar confirmació. (RF-01 a RF-41)
