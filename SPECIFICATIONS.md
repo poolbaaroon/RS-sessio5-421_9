@@ -791,3 +791,18 @@ Aleshores el sistema mostra a stderr:
     Error: arguments incorrectes. Utilitza --help.
 I finalitza amb codi 2 i stdout buit
 I el registre continua contenint únicament T1 sense canvis.
+
+
+## 7. Increment 3 — Consultes avançades de tasques
+
+### 7.1. Objectiu
+
+Ampliar l'aplicació Tasks_app per permetre consultar un resum de les tasques registrades i filtrar-les segons l'assignatura o una paraula clau del títol.
+
+### 7.2. Històries d'usuari
+
+- **US-07:** Com a estudiant, vull consultar un resum amb el nombre total de tasques, pendents, completades, caducades i urgents per tal de conèixer l'estat general de les meves tasques acadèmiques.
+
+- **US-08:** Com a estudiant, vull filtrar les tasques per assignatura per tal de consultar només les tasques d'una assignatura concreta.
+
+- **US-09:** Com a estudiant, vull cercar tasques mitjançant una paraula clau del títol per tal de trobar més fàcilment les tasques que m'interessen.
