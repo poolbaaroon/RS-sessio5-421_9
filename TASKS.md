@@ -91,4 +91,4 @@ Referència: apartat 7 de SPECIFICATIONS.md.
 
 - [x] **Tasca 3.4:** Comprovar la compatibilitat dels nous modes de llistat amb les funcionalitats anteriors. Verificar el manteniment de l'ordre dels registres, el llistat normal, el rebuig d'opcions incompatibles i les opcions sense valor. Assegurar que cap consulta modifica el JSON. Afegir tests dels escenaris GS-41 a GS-45. (RF-38 a RF-41)
 
-- [ ] **Tasca 3.5:** Realitzar la validació final del Sprint 3 executant `python3 -m pytest test`. Comprovar que tots els tests dels tres sprints passen correctament, que els nous comandaments funcionen i que el contingut de `data/tasks.json` no s'ha modificat. Mostrar els resultats i esperar confirmació. (RF-01 a RF-41)
+- [x] **Tasca 3.5:** Realitzar la validació final del Sprint 3 executant `python3 -m pytest test`. Comprovar que tots els tests dels tres sprints passen correctament, que els nous comandaments funcionen i que el contingut de `data/tasks.json` no s'ha modificat. Mostrar els resultats i esperar confirmació. (RF-01 a RF-41)
