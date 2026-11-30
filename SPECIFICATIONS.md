@@ -806,3 +806,494 @@ Ampliar l'aplicació Tasks_app per permetre consultar un resum de les tasques re
 - **US-08:** Com a estudiant, vull filtrar les tasques per assignatura per tal de consultar només les tasques d'una assignatura concreta.
 
 - **US-09:** Com a estudiant, vull cercar tasques mitjançant una paraula clau del títol per tal de trobar més fàcilment les tasques que m'interessen.
+
+
+### 7.3. Requisits
+
+#### Resum de tasques (US-07)
+
+- **RF-26:** El sistema tasks_app ha de proporcionar a l'estudiant la capacitat de consultar un resum de les tasques registrades mitjançant el comandament `list --summary`.
+
+- **RF-27:** Quan l'estudiant consulta el resum, el sistema tasks_app ha de mostrar el nombre total de tasques registrades, així com el nombre de tasques amb estat `pendent` i `completada`.
+
+- **RF-28:** Quan l'estudiant consulta el resum, el sistema tasks_app ha de mostrar el nombre de tasques pendents caducades i urgents, seguint els criteris definits als requisits RF-18 i RF-19.
+
+- **RF-29:** Si el registre de tasques està buit, el sistema tasks_app ha de mostrar tots els comptadors del resum amb valor 0.
+
+#### Filtratge de tasques per assignatura (US-08)
+
+- **RF-30:** El sistema tasks_app ha de proporcionar a l'estudiant la capacitat de filtrar les tasques per assignatura mitjançant el comandament `list --subject <assignatura>`.
+
+- **RF-31:** Quan l'estudiant filtra les tasques per assignatura, el sistema tasks_app ha de mostrar únicament les tasques que coincideixen amb l'assignatura indicada, sense distingir entre majúscules i minúscules. La coincidència ha de ser completa, no parcial.
+
+- **RF-32:** Quan el sistema mostra les tasques filtrades per assignatura, ha de conservar el format de visualització definit al Sprint 2 i l'ordre original dels registres.
+
+- **RF-33:** Si no existeix cap tasca de l'assignatura indicada, el sistema tasks_app ha de mostrar el missatge `No s'han trobat tasques.`.
+
+#### Cerca de tasques per paraula clau (US-09)
+
+- **RF-34:** El sistema tasks_app ha de proporcionar a l'estudiant la capacitat de cercar tasques mitjançant una paraula clau del títol amb el comandament `list --keyword <paraula>`.
+
+- **RF-35:** Quan l'estudiant cerca tasques per paraula clau, el sistema tasks_app ha de mostrar totes les tasques que continguin el text indicat en qualsevol part del títol, sense distingir entre majúscules i minúscules.
+
+- **RF-36:** Quan el sistema mostra les tasques filtrades per paraula clau, ha de conservar el format de visualització definit al Sprint 2 i l'ordre original dels registres.
+
+- **RF-37:** Si no existeix cap tasca amb un títol que contingui la paraula clau indicada, el sistema tasks_app ha de mostrar el missatge `No s'han trobat tasques.`.
+
+#### Compatibilitat i funcionament dels llistats
+
+- **RF-38:** Quan l'estudiant executa el comandament `list` sense opcions addicionals, el sistema tasks_app ha de mantenir el comportament del Sprint 2 i mostrar totes les tasques registrades.
+
+- **RF-39:** Quan l'estudiant consulta un resum o un llistat filtrat, el sistema tasks_app ha de conservar sense modificacions el contingut del fitxer `data/tasks.json`.
+
+- **RF-40:** Si l'estudiant combina dues o més opcions entre `--summary`, `--subject` i `--keyword` en una mateixa execució, el sistema tasks_app ha de rebutjar l'operació.
+
+- **RF-41:** Si l'estudiant utilitza `--subject` o `--keyword` sense proporcionar-ne un valor, el sistema tasks_app ha de rebutjar l'operació.
+
+---
+
+### 7.4. Interfície de línia de comandes
+
+Les noves funcionalitats s'incorporen al comandament `list`, mantenint els comandaments existents.
+
+**Resum de tasques**
+
+`python3 src/tasks_app.py list --summary`
+
+El sistema mostra cinc comptadors amb aquest format:
+
+    Total de tasques: <total>
+    Pendents: <pendents>
+    Completades: <completades>
+    Caducades: <caducades>
+    Urgents: <urgents>
+
+Les tasques caducades i urgents també es compten com a pendents.
+
+Les tasques completades no es compten com a caducades ni urgents, encara que la seva data límit hagi passat.
+
+Les tasques antigues sense data límit es compten segons el seu estat, però no com a caducades ni urgents.
+
+Si el registre està buit, els cinc comptadors tenen valor 0.
+
+**Filtratge per assignatura**
+
+`python3 src/tasks_app.py list --subject "RS"`
+
+El sistema mostra únicament les tasques de l'assignatura indicada.
+
+La comparació no distingeix majúscules i minúscules. Per exemple, "RS" i "rs" produeixen el mateix resultat.
+
+Es manté l'ordre del registre i el format de visualització de les tasques.
+
+**Cerca per paraula clau**
+
+`python3 src/tasks_app.py list --keyword "Pràctica"`
+
+El sistema mostra les tasques que contenen el text indicat en qualsevol part del títol.
+
+La cerca no distingeix majúscules i minúscules. No cal que el text indicat sigui una paraula completa.
+
+Es manté l'ordre del registre i el format de visualització de les tasques.
+
+**Llistat normal**
+
+`python3 src/tasks_app.py list`
+
+Es manté el comportament del Sprint 2, incloent-hi les etiquetes `[CADUCADA]` i `[URGENT]`.
+
+**Missatges i codis de sortida**
+
+Si un filtre no troba cap coincidència, el sistema mostra:
+
+`No s'han trobat tasques.`
+
+Si el registre està buit i s'executa `list` sense filtres, es manté:
+
+`Registre de tasques buit.`
+
+Si les opcions del comandament són incorrectes o incompatibles, es mostra:
+
+`Error: arguments incorrectes. Utilitza --help.`
+
+Tots els llistats i resums correctes s'escriuen a `stdout` i finalitzen amb codi 0 i `stderr` buit.
+
+Els errors s'escriuen a `stderr`, finalitzen amb codi 2 i deixen `stdout` buit.
+
+Cada línia de sortida acaba amb un salt de línia, sense missatges addicionals.
+
+---
+
+### 7.5. Criteris d'acceptació i proves (Gherkin scenarios)
+
+Per als escenaris dependents del temps, la data actual es fixa a `2026-11-23`, de manera que els resultats siguin reproduïbles.
+
+#### Resum de tasques (US-07)
+
+##### GS-30: Consultar el resum de les tasques registrades
+
+Requisits: RF-26, RF-27 i RF-28.
+
+Atès que la data actual és 2026-11-23
+
+I el registre conté les tasques següents:
+
+| ID | Títol | Assignatura | Estat | Data límit |
+|---|---|---|---|---|
+| 1 | Pràctica 1 | RS | pendent | 2026-11-22 |
+| 2 | Examen parcial | SO | pendent | 2026-11-23 |
+| 3 | Pràctica final | RS | pendent | 2026-11-30 |
+| 4 | Informe | RS | completada | 2026-11-20 |
+| 5 | Revisar apunts | SO | pendent | null |
+| 6 | Projecte | RS | completada | 2026-12-10 |
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --summary`
+
+Aleshores el sistema mostra a stdout:
+
+    Total de tasques: 6
+    Pendents: 4
+    Completades: 2
+    Caducades: 1
+    Urgents: 1
+
+I finalitza amb codi 0 i stderr buit.
+
+##### GS-31: Consultar el resum amb el registre buit
+
+Requisits: RF-26, RF-27, RF-28 i RF-29.
+
+Atès que `data/tasks.json` conté una llista buida `[]`
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --summary`
+
+Aleshores el sistema mostra a stdout:
+
+    Total de tasques: 0
+    Pendents: 0
+    Completades: 0
+    Caducades: 0
+    Urgents: 0
+
+I finalitza amb codi 0 i stderr buit.
+
+##### GS-32: No comptar com a caducades les tasques completades
+
+Requisits: RF-27, RF-28 i RF-21.
+
+Atès que la data actual és 2026-11-23
+
+I el registre conté dues tasques amb data límit `2026-11-20`, una amb estat `pendent` i l'altra amb estat `completada`
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --summary`
+
+Aleshores el sistema mostra a stdout:
+
+    Total de tasques: 2
+    Pendents: 1
+    Completades: 1
+    Caducades: 1
+    Urgents: 0
+
+I no compta la tasca completada com a caducada.
+
+##### GS-33: Comprovar els límits de la urgència en el resum
+
+Requisits: RF-28, RF-18, RF-19 i RF-20.
+
+Atès que la data actual és 2026-11-23
+
+I el registre conté quatre tasques pendents amb dates límit `2026-11-22`, `2026-11-23`, `2026-11-29` i `2026-11-30`
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --summary`
+
+Aleshores el sistema mostra a stdout:
+
+    Total de tasques: 4
+    Pendents: 4
+    Completades: 0
+    Caducades: 1
+    Urgents: 2
+
+I la tasca que venç exactament en set dies no es compta com a urgent.
+
+#### Filtratge per assignatura (US-08)
+
+##### GS-34: Filtrar les tasques d'una assignatura
+
+Requisits: RF-30, RF-31 i RF-32.
+
+Atès que la data actual és 2026-11-23
+
+I el registre conté aquestes tasques en aquest ordre:
+
+| ID | Títol | Assignatura | Estat | Data límit |
+|---|---|---|---|---|
+| 1 | Pràctica 1 | RS | pendent | 2026-11-22 |
+| 2 | Examen parcial | SO | pendent | 2026-12-10 |
+| 3 | Pràctica final | RS | pendent | 2026-11-30 |
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --subject RS`
+
+Aleshores el sistema mostra a stdout:
+
+    [1] Pràctica 1 (RS) - estat: pendent - data límit: 2026-11-22 [CADUCADA]
+    [3] Pràctica final (RS) - estat: pendent - data límit: 2026-11-30
+
+I no mostra la tasca de l'assignatura SO
+
+I finalitza amb codi 0 i stderr buit.
+
+##### GS-35: Filtrar sense distingir majúscules i minúscules
+
+Requisits: RF-30 i RF-31.
+
+Atès que el registre conté una tasca amb ID 1, títol "Pràctica 1", assignatura "RS", estat `pendent` i data límit `2026-12-10`
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --subject rs`
+
+Aleshores el sistema mostra a stdout:
+
+    [1] Pràctica 1 (RS) - estat: pendent - data límit: 2026-12-10
+
+I finalitza amb codi 0 i stderr buit.
+
+##### GS-36: Filtrar una assignatura sense coincidències
+
+Requisits: RF-30, RF-31 i RF-33.
+
+Atès que el registre conté únicament una tasca de l'assignatura RS
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --subject SO`
+
+Aleshores el sistema mostra a stdout:
+
+`No s'han trobat tasques.`
+
+I finalitza amb codi 0 i stderr buit
+
+I conserva sense canvis el fitxer JSON.
+
+#### Cerca per paraula clau (US-09)
+
+##### GS-37: Cercar tasques per paraula clau del títol
+
+Requisits: RF-34, RF-35 i RF-36.
+
+Atès que la data actual és 2026-11-23
+
+I el registre conté aquestes tasques:
+
+| ID | Títol | Assignatura | Estat | Data límit |
+|---|---|---|---|---|
+| 1 | Pràctica 1 | RS | pendent | 2026-11-22 |
+| 2 | Examen parcial | SO | pendent | 2026-12-10 |
+| 3 | Pràctica final | RS | pendent | 2026-11-30 |
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --keyword "Pràctica"`
+
+Aleshores el sistema mostra a stdout:
+
+    [1] Pràctica 1 (RS) - estat: pendent - data límit: 2026-11-22 [CADUCADA]
+    [3] Pràctica final (RS) - estat: pendent - data límit: 2026-11-30
+
+I no mostra la tasca "Examen parcial"
+
+I finalitza amb codi 0 i stderr buit.
+
+##### GS-38: Cercar sense distingir majúscules i minúscules
+
+Requisits: RF-34 i RF-35.
+
+Atès que el registre conté una tasca amb ID 1, títol "Pràctica final", assignatura "RS", estat `pendent` i data límit `2026-12-10`
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --keyword "PRÀCTICA"`
+
+Aleshores el sistema mostra a stdout:
+
+    [1] Pràctica final (RS) - estat: pendent - data límit: 2026-12-10
+
+I finalitza amb codi 0 i stderr buit.
+
+##### GS-39: Cercar una part del títol
+
+Requisits: RF-34 i RF-35.
+
+Atès que el registre conté una tasca amb ID 1, títol "Preparar examen", assignatura "SO", estat `pendent` i data límit `2026-12-10`
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --keyword "examen"`
+
+Aleshores el sistema mostra a stdout:
+
+    [1] Preparar examen (SO) - estat: pendent - data límit: 2026-12-10
+
+I finalitza amb codi 0 i stderr buit.
+
+##### GS-40: Cercar una paraula clau sense coincidències
+
+Requisits: RF-34, RF-35 i RF-37.
+
+Atès que el registre conté únicament una tasca amb títol "Pràctica 1"
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --keyword "Examen"`
+
+Aleshores el sistema mostra a stdout:
+
+`No s'han trobat tasques.`
+
+I finalitza amb codi 0 i stderr buit
+
+I conserva sense canvis el fitxer JSON.
+
+#### Compatibilitat i validacions addicionals
+
+##### GS-41: Mantenir el llistat original
+
+Requisits: RF-04 i RF-38.
+
+Atès que la data actual és 2026-11-23
+
+I el registre conté una tasca amb ID 1, títol "Pràctica 1", assignatura "RS", estat `pendent` i data límit `2026-11-22`
+
+I una tasca antiga amb ID 2, títol "Examen", assignatura "SO", estat `pendent` i sense data límit
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list`
+
+Aleshores el sistema mostra a stdout:
+
+    [1] Pràctica 1 (RS) - estat: pendent - data límit: 2026-11-22 [CADUCADA]
+    [2] Examen (SO) - estat: pendent
+
+I finalitza amb codi 0 i stderr buit.
+
+##### GS-42: Conservar l'ordre original en els filtres
+
+Requisits: RF-32 i RF-36.
+
+Atès que el registre conté, en aquest ordre, tres tasques de l'assignatura RS amb ID 5, ID 2 i ID 8
+
+I totes tenen el text "Pràctica" al títol
+
+Quan l'estudiant executa `list --subject RS` o `list --keyword "Pràctica"` en execucions independents
+
+Aleshores el sistema mostra les tasques en l'ordre ID 5, ID 2 i ID 8
+
+I no les ordena segons el seu ID, títol o data límit.
+
+##### GS-43: Rebutjar opcions de llistat incompatibles
+
+Requisits: RF-24, RF-25 i RF-40.
+
+Atès que el registre conté una tasca amb ID 1
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --summary --subject RS`
+
+Aleshores el sistema mostra a stderr:
+
+`Error: arguments incorrectes. Utilitza --help.`
+
+I finalitza amb codi 2 i stdout buit
+
+I conserva sense canvis el contingut de `data/tasks.json`.
+
+##### GS-44: Rebutjar una opció de filtre sense valor
+
+Requisits: RF-24, RF-25 i RF-41.
+
+Atès que el registre conté una tasca amb ID 1
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --subject`
+
+Aleshores el sistema mostra a stderr:
+
+`Error: arguments incorrectes. Utilitza --help.`
+
+I finalitza amb codi 2 i stdout buit
+
+I conserva sense canvis el contingut de `data/tasks.json`.
+
+##### GS-45: Consultar els nous modes de llistat sense modificar les dades
+
+Requisits: RF-39.
+
+Atès que el fitxer `data/tasks.json` conté diverses tasques
+
+I es conserva una còpia del seu contingut original
+
+Quan l'estudiant executa, en operacions independents:
+
+`python3 src/tasks_app.py list --summary`
+
+`python3 src/tasks_app.py list --subject RS`
+
+`python3 src/tasks_app.py list --keyword "Pràctica"`
+
+Aleshores cada operació mostra el resultat corresponent
+
+I totes finalitzen amb codi 0 i stderr buit
+
+I el contingut de `data/tasks.json` es manté idèntic al contingut original després de cada consulta.
+
+##### GS-46: Comptar les tasques antigues sense data límit
+
+Requisits: RF-27, RF-28, RF-22 i RF-23.
+
+Atès que la data actual és 2026-11-23
+
+I el registre conté dues tasques antigues sense data límit, una amb estat `pendent` i una altra amb estat `completada`
+
+Quan l'estudiant executa:
+
+`python3 src/tasks_app.py list --summary`
+
+Aleshores el sistema mostra a stdout:
+
+    Total de tasques: 2
+    Pendents: 1
+    Completades: 1
+    Caducades: 0
+    Urgents: 0
+
+I finalitza amb codi 0 i stderr buit
+
+I no assigna cap data límit a les tasques antigues.
+
+---
+
+### 7.6. Traçabilitat dels requisits
+
+| Història d'usuari | Requisits | Escenaris |
+|---|---|---|
+| US-07: Resum de tasques | RF-26 a RF-29 | GS-30 a GS-33, GS-46 |
+| US-08: Filtratge per assignatura | RF-30 a RF-33 | GS-34 a GS-36, GS-42 |
+| US-09: Cerca per paraula clau | RF-34 a RF-37 | GS-37 a GS-40, GS-42 |
+| Compatibilitat i validacions | RF-38 a RF-41 | GS-41 a GS-45 |
+
