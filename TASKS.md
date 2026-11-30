@@ -83,7 +83,7 @@ Referència: apartat 7 de SPECIFICATIONS.md.
 
 ### Tasques d'execució
 
-- [ ] **Tasca 3.1:** Implementar l'opció `list --summary` per mostrar el nombre total de tasques, pendents, completades, caducades i urgents. Reutilitzar les regles de dates del Sprint 2 i assegurar que les tasques completades o sense data no es compten com a urgents ni caducades. Afegir tests dels escenaris GS-30, GS-31, GS-32, GS-33 i GS-46. (RF-26 a RF-29)
+- [x] **Tasca 3.1:** Implementar l'opció `list --summary` per mostrar el nombre total de tasques, pendents, completades, caducades i urgents. Reutilitzar les regles de dates del Sprint 2 i assegurar que les tasques completades o sense data no es compten com a urgents ni caducades. Afegir tests dels escenaris GS-30, GS-31, GS-32, GS-33 i GS-46. (RF-26 a RF-29)
 
 - [ ] **Tasca 3.2:** Implementar l'opció `list --subject` per filtrar les tasques segons l'assignatura. La comparació no ha de distingir majúscules i minúscules i s'ha de mantenir el format i l'ordre original del llistat. Afegir tests dels escenaris GS-34, GS-35 i GS-36. (RF-30 a RF-33)
 

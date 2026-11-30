@@ -81,6 +81,29 @@ def comprovar_llistat(
     assert ruta.read_bytes() == contingut
 
 
+def comprovar_resum(
+    ruta: Path,
+    registres: list[dict[str, Any]],
+    valors: tuple[int, int, int, int, int],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    escriure_registres(ruta, registres)
+    contingut = ruta.read_bytes()
+    total, pendents, completades, caducades, urgents = valors
+
+    assert main(["list", "--summary"]) == 0
+    captura = capsys.readouterr()
+    assert captura.out == (
+        f"Total de tasques: {total}\n"
+        f"Pendents: {pendents}\n"
+        f"Completades: {completades}\n"
+        f"Caducades: {caducades}\n"
+        f"Urgents: {urgents}\n"
+    )
+    assert captura.err == ""
+    assert ruta.read_bytes() == contingut
+
+
 def comprovar_error_arguments(
     arguments: list[str],
     ruta: Path,
@@ -984,3 +1007,145 @@ def test_cli_operacions_correctes(tmp_path: Path) -> None:
     assert registres[0] == registre_pendent
     assert registres[1]["titol"] == "Pràctica 2 bis"
     assert registres[1]["estat"] == "completada"
+
+
+def test_gs30_resum_de_les_tasques_registrades(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registres = [
+        {**TASCA_INICIAL, "id": 1, "data_limit": "2026-11-22"},
+        {
+            "id": 2,
+            "titol": "Examen parcial",
+            "assignatura": "SO",
+            "estat": "pendent",
+            "data_limit": "2026-11-23",
+        },
+        {
+            "id": 3,
+            "titol": "Pràctica final",
+            "assignatura": "RS",
+            "estat": "pendent",
+            "data_limit": "2026-11-30",
+        },
+        {
+            "id": 4,
+            "titol": "Informe",
+            "assignatura": "RS",
+            "estat": "completada",
+            "data_limit": "2026-11-20",
+        },
+        {
+            "id": 5,
+            "titol": "Revisar apunts",
+            "assignatura": "SO",
+            "estat": "pendent",
+            "data_limit": None,
+        },
+        {
+            "id": 6,
+            "titol": "Projecte",
+            "assignatura": "RS",
+            "estat": "completada",
+            "data_limit": "2026-12-10",
+        },
+    ]
+
+    comprovar_resum(ruta_tasques, registres, (6, 4, 2, 1, 1), capsys)
+
+
+def test_gs31_resum_amb_registre_buit(
+    ruta_tasques: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    comprovar_resum(ruta_tasques, [], (0, 0, 0, 0, 0), capsys)
+
+
+def test_gs32_no_comptar_completades_com_a_caducades(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registres = [
+        {**TASCA_INICIAL, "id": 1, "data_limit": "2026-11-20"},
+        {
+            **TASCA_INICIAL,
+            "id": 2,
+            "estat": "completada",
+            "data_limit": "2026-11-20",
+        },
+    ]
+
+    comprovar_resum(ruta_tasques, registres, (2, 1, 1, 1, 0), capsys)
+
+
+def test_gs33_limits_de_la_urgencia_en_el_resum(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registres = [
+        {**TASCA_INICIAL, "id": 1, "data_limit": "2026-11-22"},
+        {**TASCA_INICIAL, "id": 2, "data_limit": "2026-11-23"},
+        {**TASCA_INICIAL, "id": 3, "data_limit": "2026-11-29"},
+        {**TASCA_INICIAL, "id": 4, "data_limit": "2026-11-30"},
+    ]
+
+    comprovar_resum(ruta_tasques, registres, (4, 4, 0, 1, 2), capsys)
+
+
+def test_gs46_comptar_tasques_antigues_sense_data_limit(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registres = [
+        {
+            "id": 1,
+            "titol": "Pràctica 1",
+            "assignatura": "RS",
+            "estat": "pendent",
+        },
+        {
+            "id": 2,
+            "titol": "Examen parcial",
+            "assignatura": "SO",
+            "estat": "completada",
+        },
+    ]
+
+    comprovar_resum(ruta_tasques, registres, (2, 1, 1, 0, 0), capsys)
+    assert json.loads(ruta_tasques.read_text(encoding="utf-8")) == registres
+
+
+def test_cli_resum_amb_dades_temporals(tmp_path: Path) -> None:
+    avui = date.today()
+    registres = [
+        {
+            **TASCA_INICIAL,
+            "id": 1,
+            "data_limit": (avui - timedelta(days=1)).isoformat(),
+        },
+        {**TASCA_INICIAL, "id": 2, "data_limit": avui.isoformat()},
+        {
+            **TASCA_INICIAL,
+            "id": 3,
+            "estat": "completada",
+            "data_limit": (avui - timedelta(days=1)).isoformat(),
+        },
+        {**TASCA_INICIAL, "id": 4, "data_limit": None},
+    ]
+    ruta = preparar_cli(tmp_path, registres)
+    contingut = ruta.read_bytes()
+
+    resultat = executar_cli(tmp_path, ["list", "--summary"])
+    assert (resultat.returncode, resultat.stderr) == (0, "")
+    assert resultat.stdout == (
+        "Total de tasques: 4\n"
+        "Pendents: 3\n"
+        "Completades: 1\n"
+        "Caducades: 1\n"
+        "Urgents: 1\n"
+    )
+    assert ruta.read_bytes() == contingut

@@ -164,6 +164,34 @@ def llistar_tasques(ruta: Path = RUTA_DADES) -> str:
     return "\n".join(formatar_tasca(tasca, avui) for tasca in tasques)
 
 
+def resum_tasques(tasques: list[Task], avui: date | None = None) -> str:
+    if avui is None:
+        avui = data_actual()
+    pendents = 0
+    completades = 0
+    caducades = 0
+    urgents = 0
+    for tasca in tasques:
+        if tasca.estat == "pendent":
+            pendents += 1
+        elif tasca.estat == "completada":
+            completades += 1
+        etiqueta = etiqueta_tasca(tasca, avui)
+        if etiqueta == " [CADUCADA]":
+            caducades += 1
+        elif etiqueta == " [URGENT]":
+            urgents += 1
+    return "\n".join(
+        [
+            f"Total de tasques: {len(tasques)}",
+            f"Pendents: {pendents}",
+            f"Completades: {completades}",
+            f"Caducades: {caducades}",
+            f"Urgents: {urgents}",
+        ]
+    )
+
+
 def crear_parser() -> argparse.ArgumentParser:
     parser = AnalitzadorArguments(
         prog="tasks_app",
@@ -188,7 +216,12 @@ def crear_parser() -> argparse.ArgumentParser:
     )
     completar.add_argument("--id", help="ID de la tasca a completar.")
 
-    subcomandaments.add_parser("list", help="Mostra totes les tasques.")
+    llistar = subcomandaments.add_parser("list", help="Mostra totes les tasques.")
+    llistar.add_argument(
+        "--summary",
+        action="store_true",
+        help="Mostra un resum de les tasques.",
+    )
     return parser
 
 
@@ -261,7 +294,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif arguments.comandament == "complete":
         return processar_complete(arguments)
     else:
-        print(llistar_tasques())
+        if arguments.summary:
+            print(resum_tasques(carregar_tasques()))
+        else:
+            print(llistar_tasques())
     return 0
 
 
