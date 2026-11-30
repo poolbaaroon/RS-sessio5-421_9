@@ -104,6 +104,23 @@ def comprovar_resum(
     assert ruta.read_bytes() == contingut
 
 
+def comprovar_llistat_filtrat(
+    ruta: Path,
+    registres: list[dict[str, Any]],
+    assignatura: str,
+    sortida_esperada: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    escriure_registres(ruta, registres)
+    contingut = ruta.read_bytes()
+
+    assert main(["list", "--subject", assignatura]) == 0
+    captura = capsys.readouterr()
+    assert captura.out == sortida_esperada + "\n"
+    assert captura.err == ""
+    assert ruta.read_bytes() == contingut
+
+
 def comprovar_error_arguments(
     arguments: list[str],
     ruta: Path,
@@ -1147,5 +1164,97 @@ def test_cli_resum_amb_dades_temporals(tmp_path: Path) -> None:
         "Completades: 1\n"
         "Caducades: 1\n"
         "Urgents: 1\n"
+    )
+    assert ruta.read_bytes() == contingut
+
+
+def test_gs34_filtrar_tasques_per_assignatura(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registres = [
+        {**TASCA_INICIAL, "id": 1, "data_limit": "2026-11-22"},
+        {
+            "id": 2,
+            "titol": "Examen parcial",
+            "assignatura": "SO",
+            "estat": "pendent",
+            "data_limit": "2026-12-10",
+        },
+        {
+            "id": 3,
+            "titol": "Pràctica final",
+            "assignatura": "RS",
+            "estat": "pendent",
+            "data_limit": "2026-11-30",
+        },
+    ]
+
+    comprovar_llistat_filtrat(
+        ruta_tasques,
+        registres,
+        "RS",
+        "[1] Pràctica 1 (RS) - estat: pendent - data límit: 2026-11-22 [CADUCADA]\n"
+        "[3] Pràctica final (RS) - estat: pendent - data límit: 2026-11-30",
+        capsys,
+    )
+
+
+def test_gs35_filtrar_sense_distingir_majuscules_i_minuscules(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    comprovar_llistat_filtrat(
+        ruta_tasques,
+        [TASCA_INICIAL],
+        "rs",
+        "[1] Pràctica 1 (RS) - estat: pendent - data límit: 2026-12-10",
+        capsys,
+    )
+
+
+def test_gs36_filtrar_assignatura_sense_coincidencies(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    comprovar_llistat_filtrat(
+        ruta_tasques,
+        [TASCA_INICIAL],
+        "SO",
+        "No s'han trobat tasques.",
+        capsys,
+    )
+
+
+def test_cli_filtrat_per_assignatura_amb_dades_temporals(tmp_path: Path) -> None:
+    data_llunyana = (date.today() + timedelta(days=8)).isoformat()
+    registres = [
+        {**TASCA_INICIAL, "id": 1, "data_limit": data_llunyana},
+        {
+            "id": 2,
+            "titol": "Examen parcial",
+            "assignatura": "SO",
+            "estat": "pendent",
+            "data_limit": data_llunyana,
+        },
+        {
+            "id": 3,
+            "titol": "Repàs",
+            "assignatura": "rs",
+            "estat": "completada",
+            "data_limit": None,
+        },
+    ]
+    ruta = preparar_cli(tmp_path, registres)
+    contingut = ruta.read_bytes()
+
+    resultat = executar_cli(tmp_path, ["list", "--subject", "rS"])
+    assert (resultat.returncode, resultat.stderr) == (0, "")
+    assert resultat.stdout == (
+        f"[1] Pràctica 1 (RS) - estat: pendent - data límit: {data_llunyana}\n"
+        "[3] Repàs (rs) - estat: completada\n"
     )
     assert ruta.read_bytes() == contingut

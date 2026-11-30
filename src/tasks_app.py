@@ -164,6 +164,26 @@ def llistar_tasques(ruta: Path = RUTA_DADES) -> str:
     return "\n".join(formatar_tasca(tasca, avui) for tasca in tasques)
 
 
+def filtrar_per_assignatura(
+    tasques: list[Task], assignatura: str
+) -> list[Task]:
+    return [
+        tasca
+        for tasca in tasques
+        if tasca.assignatura.casefold() == assignatura.casefold()
+    ]
+
+
+def llistar_per_assignatura(
+    assignatura: str, ruta: Path = RUTA_DADES
+) -> str:
+    tasques = filtrar_per_assignatura(carregar_tasques(ruta), assignatura)
+    if not tasques:
+        return "No s'han trobat tasques."
+    avui = data_actual()
+    return "\n".join(formatar_tasca(tasca, avui) for tasca in tasques)
+
+
 def resum_tasques(tasques: list[Task], avui: date | None = None) -> str:
     if avui is None:
         avui = data_actual()
@@ -221,6 +241,10 @@ def crear_parser() -> argparse.ArgumentParser:
         "--summary",
         action="store_true",
         help="Mostra un resum de les tasques.",
+    )
+    llistar.add_argument(
+        "--subject",
+        help="Filtra les tasques per assignatura.",
     )
     return parser
 
@@ -296,6 +320,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         if arguments.summary:
             print(resum_tasques(carregar_tasques()))
+        elif arguments.subject is not None:
+            print(llistar_per_assignatura(arguments.subject))
         else:
             print(llistar_tasques())
     return 0
