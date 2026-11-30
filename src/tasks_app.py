@@ -254,16 +254,17 @@ def crear_parser() -> argparse.ArgumentParser:
     completar.add_argument("--id", help="ID de la tasca a completar.")
 
     llistar = subcomandaments.add_parser("list", help="Mostra totes les tasques.")
-    llistar.add_argument(
+    modes_llistat = llistar.add_mutually_exclusive_group()
+    modes_llistat.add_argument(
         "--summary",
         action="store_true",
         help="Mostra un resum de les tasques.",
     )
-    llistar.add_argument(
+    modes_llistat.add_argument(
         "--subject",
         help="Filtra les tasques per assignatura.",
     )
-    llistar.add_argument(
+    modes_llistat.add_argument(
         "--keyword",
         help="Cerca tasques per paraula clau del títol.",
     )

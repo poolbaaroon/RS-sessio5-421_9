@@ -899,6 +899,11 @@ def test_help_continua_funcionant(
     "arguments",
     [
         ["list", "--desconeguda"],
+        ["list", "--summary", "--subject", "RS"],
+        ["list", "--summary", "--keyword", "Pràctica"],
+        ["list", "--subject", "RS", "--keyword", "Pràctica"],
+        ["list", "--subject"],
+        ["list", "--keyword"],
         ["add", "--title", "Prova", "--subject", "RS", "--due"],
         ["edit", "--id"],
         ["complete", "--id"],
@@ -1389,3 +1394,158 @@ def test_cli_filtrat_per_assignatura_amb_dades_temporals(tmp_path: Path) -> None
         "[3] Repàs (rs) - estat: completada\n"
     )
     assert ruta.read_bytes() == contingut
+
+
+def test_gs41_mantenir_llistat_original(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registres = [
+        {**TASCA_INICIAL, "id": 1, "data_limit": "2026-11-22"},
+        {
+            "id": 2,
+            "titol": "Examen",
+            "assignatura": "SO",
+            "estat": "pendent",
+        },
+    ]
+    escriure_registres(ruta_tasques, registres)
+    contingut = ruta_tasques.read_bytes()
+
+    assert main(["list"]) == 0
+    captura = capsys.readouterr()
+    assert captura.out == (
+        "[1] Pràctica 1 (RS) - estat: pendent - data límit: 2026-11-22 [CADUCADA]\n"
+        "[2] Examen (SO) - estat: pendent\n"
+    )
+    assert captura.err == ""
+    assert ruta_tasques.read_bytes() == contingut
+
+
+def test_gs42_conservar_ordre_original_en_els_filtres(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registres = [
+        {
+            "id": 5,
+            "titol": "Pràctica 5",
+            "assignatura": "RS",
+            "estat": "pendent",
+            "data_limit": "2026-12-10",
+        },
+        {
+            "id": 2,
+            "titol": "Pràctica 2",
+            "assignatura": "RS",
+            "estat": "pendent",
+            "data_limit": "2026-12-10",
+        },
+        {
+            "id": 8,
+            "titol": "Pràctica 8",
+            "assignatura": "RS",
+            "estat": "pendent",
+            "data_limit": "2026-12-10",
+        },
+    ]
+    sortida_esperada = (
+        "[5] Pràctica 5 (RS) - estat: pendent - data límit: 2026-12-10\n"
+        "[2] Pràctica 2 (RS) - estat: pendent - data límit: 2026-12-10\n"
+        "[8] Pràctica 8 (RS) - estat: pendent - data límit: 2026-12-10"
+    )
+    escriure_registres(ruta_tasques, registres)
+    contingut = ruta_tasques.read_bytes()
+
+    for arguments in (
+        ["list", "--subject", "RS"],
+        ["list", "--keyword", "Pràctica"],
+    ):
+        assert main(arguments) == 0
+        captura = capsys.readouterr()
+        assert captura.out == sortida_esperada + "\n"
+        assert captura.err == ""
+        assert ruta_tasques.read_bytes() == contingut
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["list", "--summary", "--subject", "RS"],
+        ["list", "--summary", "--keyword", "Pràctica"],
+        ["list", "--subject", "RS", "--keyword", "Pràctica"],
+        ["list", "--summary", "--subject", "RS", "--keyword", "Pràctica"],
+    ],
+)
+def test_gs43_rebutjar_opcions_incompatibles(
+    arguments: list[str],
+    ruta_tasques: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    comprovar_error_arguments(arguments, ruta_tasques, capsys)
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["list", "--subject"],
+        ["list", "--keyword"],
+    ],
+)
+def test_gs44_rebutjar_opcio_de_filtre_sense_valor(
+    arguments: list[str],
+    ruta_tasques: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    comprovar_error_arguments(arguments, ruta_tasques, capsys)
+
+
+def test_gs45_consultes_sense_modificar_el_fitxer(
+    ruta_tasques: Path,
+    avui_fix: date,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registres = [
+        {**TASCA_INICIAL, "id": 1, "data_limit": "2026-11-22"},
+        {
+            "id": 2,
+            "titol": "Examen parcial",
+            "assignatura": "SO",
+            "estat": "pendent",
+            "data_limit": "2026-12-10",
+        },
+        {
+            "id": 3,
+            "titol": "Pràctica final",
+            "assignatura": "RS",
+            "estat": "completada",
+            "data_limit": "2026-12-10",
+        },
+    ]
+    llistat_rs = (
+        "[1] Pràctica 1 (RS) - estat: pendent - data límit: 2026-11-22 [CADUCADA]\n"
+        "[3] Pràctica final (RS) - estat: completada - data límit: 2026-12-10"
+    )
+    consultes = [
+        (
+            ["list", "--summary"],
+            "Total de tasques: 3\n"
+            "Pendents: 2\n"
+            "Completades: 1\n"
+            "Caducades: 1\n"
+            "Urgents: 0",
+        ),
+        (["list", "--subject", "RS"], llistat_rs),
+        (["list", "--keyword", "Pràctica"], llistat_rs),
+    ]
+    escriure_registres(ruta_tasques, registres)
+    contingut = ruta_tasques.read_bytes()
+
+    for arguments, sortida_esperada in consultes:
+        assert main(arguments) == 0
+        captura = capsys.readouterr()
+        assert captura.out == sortida_esperada + "\n"
+        assert captura.err == ""
+        assert ruta_tasques.read_bytes() == contingut
